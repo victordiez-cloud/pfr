@@ -5,8 +5,20 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+/**
+ * Palette de marque « Mon thème de couleurs » (Adobe Color).
+ * Chaque teinte est associée à un rôle précis de l'interface.
+ */
+export const Brand = {
+  mauve: '#7A5F65', // like
+  teal: '#5F9DAE', // bulles de messages envoyés
+  purple: '#8E6CE8', // couleur principale (tint)
+  yellow: '#FCD67A', // bouton « + » (nouveau post)
+  green: '#AFD73F', // envoi de message
+};
+
+const tintColorLight = Brand.purple;
+const tintColorDark = Brand.purple;
 
 export const Colors = {
   light: {
@@ -16,6 +28,10 @@ export const Colors = {
     icon: '#687076',
     tabIconDefault: '#687076',
     tabIconSelected: tintColorLight,
+    like: Brand.mauve,
+    bubbleSent: Brand.teal,
+    accent: Brand.yellow,
+    send: Brand.green,
   },
   dark: {
     text: '#ECEDEE',
@@ -24,6 +40,10 @@ export const Colors = {
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
+    like: Brand.mauve,
+    bubbleSent: Brand.teal,
+    accent: Brand.yellow,
+    send: Brand.green,
   },
 };
 
