@@ -5,6 +5,11 @@ import type { ApiConversation, ApiMessage, ApiProfile, ApiUser } from '@/types/a
 
 export const CURRENT_USER_ID = 3;
 
+// L'API de démo (statique) ne fournit des fils de messages que pour ces conversations
+// (fichiers messages/1.json … messages/5.json). Pour les autres, on évite la requête
+// afin de ne pas générer de 404, et on amorce le fil avec le texte d'aperçu.
+const API_THREADS_WITH_MESSAGES = new Set([1, 2, 3, 4, 5]);
+
 export type FeedPost = {
   itemId: number;
   authorId: number;
@@ -148,11 +153,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     Promise.all([fetchUsers(), fetchProfile(), fetchFeed(), fetchConversations()])
       .then(([users, profile, feed, conversations]) => {
         if (cancelled) return;
+        // L'API contient des doublons (plusieurs conversations pour la même personne) :
+        // on ne garde qu'une conversation par interlocuteur.
+        const seenUsers = new Set<number>();
+        const uniqueConversations = conversations.filter((conversation) => {
+          if (seenUsers.has(conversation.userId)) return false;
+          seenUsers.add(conversation.userId);
+          return true;
+        });
         dispatch({
           type: 'HYDRATE',
           users,
           profile,
-          conversations,
+          conversations: uniqueConversations,
           feed: feed.map((item) => ({
             itemId: item.itemId,
             authorId: item.authorId,
@@ -187,10 +200,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const ensureThreadLoaded = useCallback(
     async (threadId: number) => {
       if (state.threads[threadId]) return;
-      const thread = await fetchMessages(threadId);
-      dispatch({ type: 'SET_THREAD', threadId, messages: thread.messages });
+      // Fil amorcé avec le texte d'aperçu, utilisé si l'API n'a pas de messages.
+      const preview = state.conversations.find((c) => c.id === threadId)?.text;
+      const seed: ApiMessage[] = preview ? [{ id: 1, type: 'to', text: preview }] : [];
+
+      if (!API_THREADS_WITH_MESSAGES.has(threadId)) {
+        dispatch({ type: 'SET_THREAD', threadId, messages: seed });
+        return;
+      }
+      try {
+        const thread = await fetchMessages(threadId);
+        dispatch({ type: 'SET_THREAD', threadId, messages: thread.messages });
+      } catch {
+        dispatch({ type: 'SET_THREAD', threadId, messages: seed });
+      }
     },
-    [state.threads],
+    [state.threads, state.conversations],
   );
 
   const sendMessage = useCallback((threadId: number, text: string) => {

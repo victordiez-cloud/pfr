@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -14,23 +14,39 @@ export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const threadId = Number(id);
   const navigation = useNavigation();
+  const router = useRouter();
   const { state, ensureThreadLoaded, sendMessage } = useAppState();
   const [draft, setDraft] = useState('');
   const colorScheme = useColorScheme() ?? 'light';
   const send = Colors[colorScheme].send;
   const icon = Colors[colorScheme].icon;
+  const tint = Colors[colorScheme].tint;
 
   const conversation = state.conversations.find((item) => item.id === threadId);
   const author = conversation ? state.users[conversation.userId] : undefined;
   const messages = state.threads[threadId] ?? [];
+
+  const goBack = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/messages');
+  }, [router]);
 
   useEffect(() => {
     ensureThreadLoaded(threadId);
   }, [ensureThreadLoaded, threadId]);
 
   useEffect(() => {
-    navigation.setOptions({ title: author?.name ?? 'Conversation' });
-  }, [navigation, author?.name]);
+    navigation.setOptions({
+      title: author?.name ?? 'Conversation',
+      // Libellé de retour « Messages » garanti sur toutes les plateformes.
+      headerLeft: () => (
+        <Pressable onPress={goBack} hitSlop={8} style={styles.backButton}>
+          <IconSymbol name="chevron.left" size={26} color={tint} />
+          <ThemedText style={{ color: tint, fontSize: 17 }}>Messages</ThemedText>
+        </Pressable>
+      ),
+    });
+  }, [navigation, author?.name, goBack, tint]);
 
   const handleSend = () => {
     sendMessage(threadId, draft);
@@ -77,6 +93,12 @@ export default function ThreadScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingRight: 8,
   },
   list: {
     padding: 16,

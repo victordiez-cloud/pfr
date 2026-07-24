@@ -24,7 +24,7 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="thread/[id]"
-            options={{ title: '' }}
+            options={{ title: '', headerBackVisible: false }}
           />
         </Stack>
         <StatusBar style="auto" />
